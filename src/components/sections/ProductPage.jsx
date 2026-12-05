@@ -78,8 +78,8 @@ export default function ProductPage({ product, onBack, onOpen }) {
   // Botones de la galería, lado a lado: Fotos · Caja 3D · Frasco 3D (solo los que tenga el producto).
   const views = [
     { key: 'photos', label: 'Fotos' },
-    detail.model3d && { key: 'box', label: 'Caja 3D', model: detail.model3d },
-    detail.bottle3d && { key: 'bottle', label: 'Frasco 3D', model: detail.bottle3d },
+    detail.model3d && { key: 'box', label: product.type === 'reloj' ? 'Reloj 3D' : 'Caja 3D', model: detail.model3d },
+    detail.bottle3d && { key: 'bottle', label: detail.bottle3d.label ?? 'Frasco 3D', model: detail.bottle3d },
   ].filter(Boolean)
   // Si hay 3D se abre en 3D; si no, en fotos.
   const [which, setWhich] = useState(() => Math.max(0, views.findIndex((v) => v.model)))

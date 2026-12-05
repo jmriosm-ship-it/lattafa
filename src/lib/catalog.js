@@ -20,6 +20,7 @@ export function activeDiscount(row) {
 function fromStatic() {
   return {
     source: 'static',
+    portals: {},
     products: PRODUCTS,
     details: DETAILS,
     menu: MEGA_MENU,
@@ -32,18 +33,19 @@ function model3dOf(row) {
   if (!m?.enabled) return undefined
   const front = m.front || row.photo
   if (!front) return undefined
-  if (row.type === 'reloj') return { mode: 'watch', front, faces: { back: m.faces?.back || undefined }, color: m.color || '#c9a227' }
+  if (row.type === 'reloj' && m.shape !== 'box') return { mode: 'watch', front, faces: { back: m.faces?.back || undefined }, color: m.color || '#c9a227' }
   const faces = Object.fromEntries(Object.entries(m.faces ?? {}).filter(([, v]) => v))
   return { mode: 'box', front, faces, depth: Number(m.depth) || 0.7 }
 }
 
-// Frasco en 3D (solo perfumes): silueta recortada del frente, foto de atrás y de un costado.
+// 3D por contorno: frasco (perfumes) o reloj. Se arma con la silueta del frente y la de un costado, más las fotos de cada vista.
 function bottle3dOf(row) {
   const b = row.bottle
   const ph = b?.photos ?? {}
-  if (row.type !== 'perfume' || !b?.enabled || !ph.front) return undefined
+  if (!b?.enabled || !ph.front) return undefined
+  const watch = row.type === 'reloj'
   const faces = Object.fromEntries(['back', 'left', 'right', 'top', 'bottom'].filter((k) => ph[k]).map((k) => [k, ph[k]]))
-  return { mode: 'bottle', front: ph.front, faces, outlines: b.outlines ?? {} }
+  return { mode: 'bottle', front: ph.front, faces, outlines: b.outlines ?? {}, label: watch ? 'Reloj 3D' : 'Frasco 3D', thing: watch ? 'el reloj' : 'el frasco' }
 }
 
 function fromRaw(raw) {
@@ -66,7 +68,8 @@ function fromRaw(raw) {
         description: paragraphs.length ? paragraphs : [r.note || r.name],
         specs: (r.specs ?? []).filter(([k, v]) => k && v),
         photos: extra.length ? [r.photo, ...extra].filter(Boolean) : undefined,
-        model3d: model3dOf(r),
+        // En relojes, el 3D por contorno reemplaza al rápido (carátula y atrás)
+        model3d: r.type === 'reloj' && bottle3dOf(r) ? undefined : model3dOf(r),
         bottle3d: bottle3dOf(r),
         discount: pct,
       }
@@ -99,7 +102,7 @@ export const useCatalog = () => useSyncExternalStore(subscribe, getCatalog)
 export async function loadCatalog() {
   try {
     const raw = await loadRaw()
-    current = raw.products.some((p) => p.active !== false) ? fromRaw(raw) : fromStatic()
+    current = { ...(raw.products.some((p) => p.active !== false) ? fromRaw(raw) : fromStatic()), portals: raw.settings?.portals ?? {} }
   } catch {
     current = fromStatic()
   }

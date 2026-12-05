@@ -101,3 +101,9 @@
 .crop__handle--dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; border-width: 2px; }
 .adm__depth { max-width: 360px; margin: 0 0 14px; }
 .adm__depth input { padding: 0 !important; border: 0 !important; background: none !important; accent-color: var(--gold-500); }
+
+/* Inicio de sesión */
+.adm__login { max-width: 380px; margin: 12vh auto 0; display: grid; gap: 14px; }
+.adm__login h1 { margin-bottom: 8px; }
+.adm__link--out { margin-left: 16px; }
+.adm__pickbox { max-height: 220px; overflow: auto; border: 1px solid var(--line); padding: 8px 12px; margin: 8px 0; display: grid; gap: 6px; }

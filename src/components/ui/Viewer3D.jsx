@@ -41,7 +41,7 @@ export default function Viewer3D({ model, name }) {
     <div className="v3d">
       <div ref={mountRef} className="v3d__mount" />
       {state === 'loading' && <div className="v3d__skeleton" role="status" aria-label="Cargando modelo 3D" />}
-      {state === 'ready' && <p className="v3d__hint">↔ Arrastra para girar {mode === 'watch' ? 'el reloj' : mode === 'bottle' ? 'el frasco' : 'la caja'}</p>}
+      {state === 'ready' && <p className="v3d__hint">↔ Arrastra para girar {model.thing ?? (mode === 'watch' ? 'el reloj' : mode === 'bottle' ? 'el frasco' : 'la caja')}</p>}
       {state === 'ready' && (
         <div className="v3d__zoom">
           <button type="button" aria-label="Acercar" onClick={() => apiRef.current?.zoom(-0.15)}>+</button>

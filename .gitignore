@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Claves de Supabase (no se suben a git)
+.env
+.env.production

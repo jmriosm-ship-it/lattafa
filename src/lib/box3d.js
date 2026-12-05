@@ -448,6 +448,7 @@ export function createBoxScene(container, { image, faces = {}, depth = 0.34, nam
         if (!im) return glass
         const m = faceMaterial(im)
         m.side = THREE.DoubleSide
+        m.alphaTest = 0.5 // los huecos recortados (transparentes) se ven de lado a lado
         return m
       }
       const groups = { front: front, back, left, right, top, bottom }

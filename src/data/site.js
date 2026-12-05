@@ -39,19 +39,7 @@ export const FILTERS = [
 ]
 
 // `photo` (opcional): ruta de la foto en /public, ej. '/productos/clasico-dorado.webp'. Sin foto se muestra la ilustración.
-export const PRODUCTS = [
-  { id: 1, type: 'perfume', name: 'Badee Al Oud Black Exposed', note: 'Lattafa · Extrait · 100 ml', tag: 'Unisex', photo: '/productos/lattafa-badee-al-oud-black-exposed.png', keywords: 'arabe unisex oud lattafa' },
-  { id: 2, type: 'perfume', name: 'Her Confession', note: 'Lattafa · Edición especial', tag: 'Mujer', photo: '/productos/lattafa-her-confession.png', keywords: 'arabe lattafa' },
-  { id: 3, type: 'perfume', name: '9 PM Night Out', note: 'Afnan · Extrait de parfum · 100 ml', tag: 'Hombre', photo: '/productos/afnan-9pm-night-out.webp', keywords: 'arabe afnan noche' },
-  { id: 4, type: 'perfume', name: 'Hawas Malibu For Him', note: 'Rasasi · 100 ml', tag: 'Hombre', photo: '/productos/rasasi-hawas-malibu.png', keywords: 'arabe rasasi hawas' },
-  { id: 10, type: 'perfume', name: 'The Queen of Sheba', note: 'Attar Collection · Eau de parfum · 100 ml', tag: 'Mujer', photo: '/productos/attar-queen-of-sheba.png', keywords: 'arabe attar' },
-  { id: 11, type: 'perfume', name: 'Edición Dorada', note: 'Frasco con tapa de casco · Árabe', tag: 'Hombre', photo: '/productos/perfume-casco-dorado.png', keywords: 'arabe dorado' },
-  { id: 5, type: 'reloj', name: 'Invicta Pro Diver Bicolor', note: 'Acero y dorado · Bisel azul', tag: 'Hombre', photo: '/productos/invicta-pro-diver-bicolor.webp', keywords: 'buceo deportivo invicta' },
-  { id: 6, type: 'reloj', name: 'Invicta Racing Cronógrafo', note: 'Acero · Correa de silicona negra', tag: 'Hombre', photo: '/productos/invicta-racing-cronografo.png', keywords: 'cronografo deportivo invicta racing' },
-  { id: 7, type: 'reloj', name: 'Invicta Bolt Dorado', note: 'Caja dorada · Cronógrafo', tag: 'Nuevo', photo: '/productos/invicta-bolt-dorado.png', keywords: 'hombre cronografo dorado invicta' },
-  { id: 8, type: 'reloj', name: 'Invicta Pro Diver Dorado', note: 'Dorado y negro · Cronógrafo', tag: 'Hombre', photo: '/productos/invicta-pro-diver-dorado.webp', keywords: 'cronografo dorado buceo invicta' },
-  { id: 9, type: 'reloj', name: 'TechnoMarine Blanco y Dorado', note: 'Caja dorada · Correa blanca', tag: 'Mujer', photo: '/productos/technomarine-blanco-dorado.png', keywords: 'cronografo dorado blanco technomarine' },
-]
+export const PRODUCTS = []
 
 export const VALUES = [
   { icon: 'shield', title: 'Autenticidad', text: 'Productos originales, con garantía y respaldo.' },
@@ -87,7 +75,7 @@ export const MEGA_MENU = [
 ]
 
 // Productos destacados del menú (ids de PRODUCTS).
-export const MEGA_FEATURED = [1, 5]
+export const MEGA_FEATURED = []
 
 // Frase de marca de "Nosotros" (borrador: editar libremente). Las palabras en `highlight` salen en dorado.
 export const MANIFESTO = {

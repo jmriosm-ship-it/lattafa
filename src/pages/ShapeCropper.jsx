@@ -2,39 +2,59 @@ import { useRef, useState } from 'react'
 
 const clamp = (v) => Math.min(1, Math.max(0, v))
 
-// Recorte por contorno: se tocan muchos puntos alrededor del frasco (tapa redonda incluida).
-// Entrega la foto con fondo transparente, recortada a la silueta, y los puntos de la silueta para armar el 3D.
+// Recorte por contorno: se tocan muchos puntos alrededor del producto.
+// El primer contorno es la silueta; con "Nuevo recorte (hueco)" se marcan huecos que se ven por dentro (el fondo se quita ahí).
+// Entrega la foto con fondo transparente, recortada a la silueta, la silueta y los huecos (puntos normalizados al recorte).
 export default function ShapeCropper({ src, onDone, onCancel }) {
-  const [pts, setPts] = useState([])
+  const [shapes, setShapes] = useState([[]]) // [silueta, hueco1, hueco2…]
+  const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
   const imgRef = useRef(null)
   const stageRef = useRef(null)
-  const drag = useRef(-1)
+  const drag = useRef(null) // { s, i }
 
   const rel = (e) => {
     const r = stageRef.current.getBoundingClientRect()
     return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)]
   }
+  const patch = (s, fn) => setShapes((all) => all.map((p, k) => (k === s ? fn(p) : p)))
   const add = (e) => {
     if (e.target.closest('.crop__handle')) return
-    setPts((p) => [...p, rel(e)])
+    const pt = rel(e)
+    patch(cur, (p) => [...p, pt])
   }
   const move = (e) => {
-    if (drag.current < 0) return
+    if (!drag.current) return
     const next = rel(e)
-    setPts((p) => p.map((q, i) => (i === drag.current ? next : q)))
+    const { s, i } = drag.current
+    patch(s, (p) => p.map((q, k) => (k === i ? next : q)))
+  }
+
+  const outer = shapes[0]
+  const holes = shapes.slice(1).filter((h) => h.length >= 3)
+  const pts = shapes[cur]
+
+  const newHole = () => {
+    if (shapes[cur].length < 3 && cur > 0) return
+    setShapes((all) => [...all, []])
+    setCur(shapes.length)
+  }
+  const removeShape = () => {
+    if (cur === 0) return setShapes([[]])
+    setShapes((all) => all.filter((_, k) => k !== cur))
+    setCur(cur - 1)
   }
 
   const apply = () => {
-    if (pts.length < 3) return
+    if (outer.length < 3) return
     setBusy(true)
     setTimeout(() => {
       try {
         const img = imgRef.current
         const sw = img.naturalWidth
         const sh = img.naturalHeight
-        const xs = pts.map((p) => p[0] * sw)
-        const ys = pts.map((p) => p[1] * sh)
+        const xs = outer.map((p) => p[0] * sw)
+        const ys = outer.map((p) => p[1] * sh)
         const x0 = Math.min(...xs)
         const y0 = Math.min(...ys)
         const w = Math.max(...xs) - x0
@@ -44,54 +64,79 @@ export default function ShapeCropper({ src, onDone, onCancel }) {
         canvas.width = Math.max(2, Math.round(w * scale))
         canvas.height = Math.max(2, Math.round(h * scale))
         const ctx = canvas.getContext('2d')
+        const path = (poly) => {
+          poly.forEach(([px, py], i) => {
+            const x = (px * sw - x0) * scale
+            const y = (py * sh - y0) * scale
+            if (i) ctx.lineTo(x, y)
+            else ctx.moveTo(x, y)
+          })
+          ctx.closePath()
+        }
+        ctx.save()
         ctx.beginPath()
-        pts.forEach(([px, py], i) => {
-          const x = (px * sw - x0) * scale
-          const y = (py * sh - y0) * scale
-          if (i) ctx.lineTo(x, y)
-          else ctx.moveTo(x, y)
-        })
-        ctx.closePath()
+        path(outer)
         ctx.clip()
         ctx.drawImage(img, x0, y0, w, h, 0, 0, canvas.width, canvas.height)
-        onDone({ url: canvas.toDataURL('image/png'), outline: pts.map(([px, py]) => [(px * sw - x0) / w, (py * sh - y0) / h]) })
+        ctx.restore()
+        // Huecos: se borra la foto dentro de cada uno (queda transparente).
+        ctx.globalCompositeOperation = 'destination-out'
+        for (const hole of holes) {
+          ctx.beginPath()
+          path(hole)
+          ctx.fill()
+        }
+        const norm = (poly) => poly.map(([px, py]) => [(px * sw - x0) / w, (py * sh - y0) / h])
+        onDone({ url: canvas.toDataURL('image/png'), outline: norm(outer), holes: holes.map(norm) })
       } finally {
         setBusy(false)
       }
     }, 30)
   }
 
-  const poly = pts.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')
+  const fmt = (p) => p.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')
 
   return (
-    <div className="crop" role="dialog" aria-modal="true" aria-label="Recortar el frasco">
+    <div className="crop" role="dialog" aria-modal="true" aria-label="Recortar el producto">
       <div className="crop__panel">
         <p className="crop__hint">
-          Toca la foto para poner puntos alrededor del frasco, siguiendo su borde (tapa incluida). Entre más puntos en las curvas, mejor la forma.
-          Arrastra un punto para corregirlo y toca “Quitar último punto” si te equivocas.
+          Toca la foto para poner puntos alrededor del producto, siguiendo su borde. Entre más puntos en las curvas, mejor la forma.
+          ¿Tiene un hueco por donde se ve el fondo (como el espacio entre la correa y el reloj)? Toca “Nuevo recorte (hueco)” y marca ese hueco aparte.
+          Arrastra un punto para corregirlo; doble toque lo borra.
         </p>
-        <div className="crop__stage crop__stage--shape" ref={stageRef} onPointerDown={add} onPointerMove={move} onPointerUp={() => (drag.current = -1)} onPointerCancel={() => (drag.current = -1)}>
-          <img ref={imgRef} src={src} alt="Foto para recortar" draggable="false" />
+        <div className="crop__stage crop__stage--shape" ref={stageRef} onPointerDown={add} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
+          <img ref={imgRef} src={src} crossOrigin="anonymous" alt="Foto para recortar" draggable="false" />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {pts.length >= 3 ? <polygon points={poly} /> : <polyline points={poly} />}
+            {shapes.map((p, s) => (
+              p.length >= 3
+                ? <polygon key={s} points={fmt(p)} style={s > 0 ? { stroke: '#ff5a5a', fill: 'rgba(255,90,90,.28)' } : undefined} />
+                : <polyline key={s} points={fmt(p)} style={s > 0 ? { stroke: '#ff5a5a' } : undefined} />
+            ))}
           </svg>
-          {pts.map(([x, y], i) => (
+          {shapes.map((p, s) => p.map(([x, y], i) => (
             <button
-              key={i} type="button" className="crop__handle crop__handle--dot" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`Punto ${i + 1}`}
+              key={`${s}-${i}`} type="button" className="crop__handle crop__handle--dot"
+              style={{ left: `${x * 100}%`, top: `${y * 100}%`, ...(s > 0 ? { background: '#ff5a5a' } : null), ...(s === cur ? null : { opacity: 0.6 }) }}
+              aria-label={`Punto ${i + 1} de ${s === 0 ? 'la silueta' : `el hueco ${s}`}`}
               onPointerDown={(e) => {
                 e.stopPropagation()
-                drag.current = i
+                setCur(s)
+                drag.current = { s, i }
                 e.currentTarget.setPointerCapture(e.pointerId)
               }}
-              onDoubleClick={() => setPts((p) => p.filter((_, k) => k !== i))}
+              onDoubleClick={() => patch(s, (q) => q.filter((_, k) => k !== i))}
             />
-          ))}
+          )))}
         </div>
-        <p className="adm__help">{pts.length} {pts.length === 1 ? 'punto' : 'puntos'}{pts.length < 3 ? ' (mínimo 3)' : ''}</p>
+        <p className="adm__help">
+          {cur === 0 ? 'Silueta' : `Hueco ${cur}`}: {pts.length} {pts.length === 1 ? 'punto' : 'puntos'}{pts.length < 3 ? ' (mínimo 3)' : ''}
+          {holes.length ? ` · ${holes.length} ${holes.length === 1 ? 'hueco' : 'huecos'}` : ''}
+        </p>
         <div className="adm__actions crop__actions">
-          <button type="button" className="adm__btn adm__btn--solid" onClick={apply} disabled={busy || pts.length < 3}>{busy ? 'Recortando…' : 'Recortar frasco'}</button>
-          <button type="button" className="adm__btn" onClick={() => setPts((p) => p.slice(0, -1))} disabled={busy || !pts.length}>Quitar último punto</button>
-          <button type="button" className="adm__btn" onClick={() => setPts([])} disabled={busy || !pts.length}>Empezar de nuevo</button>
+          <button type="button" className="adm__btn adm__btn--solid" onClick={apply} disabled={busy || outer.length < 3}>{busy ? 'Recortando…' : 'Recortar'}</button>
+          <button type="button" className="adm__btn" onClick={newHole} disabled={busy || outer.length < 3 || (cur > 0 && pts.length < 3)}>Nuevo recorte (hueco)</button>
+          <button type="button" className="adm__btn" onClick={() => patch(cur, (p) => p.slice(0, -1))} disabled={busy || !pts.length}>Quitar último punto</button>
+          <button type="button" className="adm__btn" onClick={removeShape} disabled={busy || (cur === 0 && !pts.length && shapes.length === 1)}>{cur === 0 ? 'Empezar de nuevo' : 'Quitar este hueco'}</button>
           <button type="button" className="adm__btn" onClick={onCancel} disabled={busy}>Cancelar</button>
         </div>
       </div>

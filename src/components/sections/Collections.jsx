@@ -9,7 +9,8 @@ import './Collections.css'
 // Dos arcos grandes (forma del logo) con un riel dorado de categorías en el medio.
 export default function Collections({ onPick }) {
   const [ref, seen] = useInView()
-  const [perfumes, relojes] = useCatalog().menu
+  const { menu, portals = {} } = useCatalog()
+  const [perfumes, relojes] = menu
 
   const list = (group, side) => (
     <ul className={`rail__list rail__list--${side}`} aria-label={group.title}>
@@ -26,7 +27,7 @@ export default function Collections({ onPick }) {
     <Section id="colecciones">
       <SectionHeading eyebrow="Colecciones" title="Dos mundos, una misma elegancia." />
       <div className="duo" ref={ref} data-visible={seen ? '' : undefined}>
-        {COLLECTIONS.slice(0, 1).map((c) => portal(c, onPick))}
+        {COLLECTIONS.slice(0, 1).map((c) => portal({ ...c, photo: portals[c.type] || c.photo }, onPick))}
 
         <div className="rail">
           {list(perfumes, 'left')}
@@ -38,7 +39,7 @@ export default function Collections({ onPick }) {
           {list(relojes, 'right')}
         </div>
 
-        {COLLECTIONS.slice(1).map((c) => portal(c, onPick))}
+        {COLLECTIONS.slice(1).map((c) => portal({ ...c, photo: portals[c.type] || c.photo }, onPick))}
       </div>
     </Section>
   )
@@ -51,7 +52,7 @@ function portal(c, onPick) {
       e.preventDefault()
       onPick(c.type)
     }}>
-      <ProductArt type={c.type} className="portal__art" />
+      {c.photo ? <img className="portal__photo" src={c.photo} alt="" loading="lazy" /> : <ProductArt type={c.type} className="portal__art" />}
       <div className="portal__text">
         <h3>{c.title}</h3>
         <p>{c.text}</p>

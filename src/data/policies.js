@@ -1,4 +1,4 @@
-nop// Políticas del sitio. Cada una abre una ventana desde el pie de página.
+// Políticas del sitio. Cada una abre una ventana desde el pie de página.
 // Borrador armado con los datos que dio el dueño. Los puntos sin confirmar quedan en términos generales
 // (plazos, costos de envío, garantía): completar cuando se tengan y pedir revisión legal si se desea.
 // Formato: sections = [{ heading: 'Título opcional', paragraphs: ['Párrafo 1', 'Párrafo 2'] }]

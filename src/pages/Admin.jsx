@@ -6,7 +6,8 @@ import ShapeCropper from './ShapeCropper'
 import './Admin.css'
 
 // Panel de administración (/admin): productos, categorías y ofertas.
-// Modo de prueba: lo que se cree aquí se guarda en este navegador. Con Supabase lo verá todo el mundo.
+// Con Supabase conectado pide correo y contraseña de un administrador y todo queda para todos.
+// Sin Supabase (modo de prueba) lo que se cree aquí se guarda solo en este navegador.
 
 const money = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(n) || 0)
 const TYPES = { perfume: 'Perfume', reloj: 'Reloj' }
@@ -23,6 +24,71 @@ const fmtDate = (iso) => new Date(iso).toLocaleString('es-CO', { dateStyle: 'med
 const firstPrice = (p) => (p.sizes ?? []).map((s) => Number(s.price)).find((n) => n > 0) ?? 0
 
 export default function Admin() {
+  const [session, setSession] = useState(store.isLocal ? null : undefined) // undefined = comprobando
+  const [checked, setChecked] = useState(null) // { id, ok }: resultado de "¿es administrador?" para esa cuenta
+
+  useEffect(() => {
+    if (store.isLocal) return undefined
+    let off = () => {}
+    store.getSession().then(setSession)
+    store.onAuthChange(setSession).then((fn) => { off = fn })
+    return () => off()
+  }, [])
+
+  useEffect(() => {
+    if (store.isLocal || !session) return
+    const id = session.user.id
+    store.checkAdmin().then((ok) => setChecked({ id, ok }))
+  }, [session])
+
+  if (store.isLocal) return <Panel />
+  if (session === undefined) return <Shell><p>Cargando…</p></Shell>
+  if (!session) return <Shell><Login /></Shell>
+  if (checked?.id !== session.user.id) return <Shell><p>Comprobando permisos…</p></Shell>
+  if (!checked.ok) {
+    return (
+      <Shell>
+        <p className="adm__error">Esta cuenta ({session.user.email}) no tiene permiso de administrador.</p>
+        <button type="button" className="adm__btn" onClick={store.signOut}>Salir</button>
+      </Shell>
+    )
+  }
+  return <Panel />
+}
+
+function Shell({ children }) {
+  return <main className="adm"><div className="adm__in">{children}</div></main>
+}
+
+function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await store.signIn(email.trim(), password)
+    } catch {
+      setError('Correo o contraseña incorrectos.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="adm__login" onSubmit={submit}>
+      <h1>Panel de administración</h1>
+      <label>Correo<input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
+      <label>Contraseña<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+      {error && <p className="adm__error" role="alert">{error}</p>}
+      <button className="adm__btn adm__btn--solid" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
+    </form>
+  )
+}
+
+function Panel() {
   const [data, setData] = useState({ categories: [], products: [] })
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('productos')
@@ -39,7 +105,7 @@ export default function Admin() {
     let off = false
     store.loadRaw()
       .then((d) => !off && setData(d))
-      .catch(() => !off && setMsg('No se pudo leer lo guardado en este navegador.'))
+      .catch(() => !off && setMsg(store.isLocal ? 'No se pudo leer lo guardado en este navegador.' : 'No se pudo leer la base de datos. Revisa la conexión.'))
       .finally(() => !off && setLoading(false))
     return () => { off = true }
   }, [])
@@ -65,6 +131,8 @@ export default function Admin() {
   const removeCategory = (c) => window.confirm(`¿Borrar la categoría "${c.name}"? Los productos no se borran.`) && attempt(() => store.deleteCategory(c.id), 'Categoría borrada')
   const setOffer = (p, patch) => attempt(() => store.saveProduct({ id: p.id, ...patch }), patch.discount_percent ? 'Oferta guardada' : 'Quitado de las ofertas')
 
+  const setOffers = (list, patch) => attempt(async () => { for (const p of list) await store.saveProduct({ id: p.id, ...patch }) }, list.length === 1 ? 'Oferta guardada' : `Oferta guardada en ${list.length} productos`)
+
   const newProduct = (type = 'perfume') => setEditing({ kind: 'product', data: store.blankProduct(type) })
   const editProduct = (p) => setEditing({ kind: 'product', data: { ...store.blankProduct(p.type), ...p, bottle: { ...store.blankProduct(p.type).bottle, ...p.bottle }, model3d: { ...store.blankProduct(p.type).model3d, ...p.model3d, faces: { ...store.blankProduct(p.type).model3d.faces, ...p.model3d?.faces } } } })
   const newCategory = () => setEditing({ kind: 'category', data: { name: '', type: 'perfume', query: '', sort: data.categories.length, active: true } })
@@ -77,7 +145,10 @@ export default function Admin() {
       <div className="adm__in">
         <header className="adm__top">
           <h1>Panel de administración</h1>
-          <a href="/" className="adm__link">Ver la tienda</a>
+          <span>
+            <a href="/" className="adm__link">Ver la tienda</a>
+            {!store.isLocal && <button type="button" className="adm__link adm__link--out" onClick={store.signOut}>Salir</button>}
+          </span>
         </header>
 
         {editing?.kind === 'product' && <ProductForm initial={editing.data} cats={cats} onSaved={() => done('Producto guardado')} onCancel={() => setEditing(null)} />}
@@ -85,14 +156,16 @@ export default function Admin() {
 
         {!editing && (
           <>
-            <p className="adm__note">
+            {store.isLocal && (
+              <p className="adm__note">
               <b>Modo de prueba.</b> Lo que cambies aquí se guarda solo en este navegador; los clientes todavía no lo ven. Cuando se conecte la base de datos, quedará para todos.{' '}
               <button type="button" className="adm__link" onClick={clearAll}>Borrar los datos de prueba</button>
             </p>
+            )}
             {msg && <p className="adm__ok" role="status">{msg}</p>}
 
             <nav className="adm__tabs">
-              {[['productos', `Productos (${data.products.length})`], ['categorias', `Categorías (${data.categories.length})`], ['ofertas', `Ofertas (${inOffer.length})`]].map(([k, label]) => (
+              {[['productos', `Productos (${data.products.length})`], ['categorias', `Categorías (${data.categories.length})`], ['ofertas', `Ofertas (${inOffer.length})`], ['portada', 'Portada']].map(([k, label]) => (
                 <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setMsg('') }}>{label}</button>
               ))}
             </nav>
@@ -175,7 +248,9 @@ export default function Admin() {
               </>
             )}
 
-            {!loading && tab === 'ofertas' && <OffersTab products={data.products} onSet={setOffer} />}
+            {!loading && tab === 'portada' && <PortalsTab settings={data.settings} missing={data.settingsMissing} onSave={(portals) => attempt(() => store.saveSetting('portals', portals), 'Portada guardada')} />}
+
+            {!loading && tab === 'ofertas' &&<OffersTab products={data.products} onSet={setOffer} onSetMany={setOffers} />}
           </>
         )}
       </div>
@@ -188,9 +263,29 @@ function Thumb({ src }) {
   return src && !failed ? <img key={src} src={src} alt="" onError={() => setFailed(true)} /> : <span className="adm__thumb-empty">{src ? 'No carga' : 'Sin foto'}</span>
 }
 
+// ---------- Portada: fotos de las dos tarjetas "Perfumes" y "Relojería" ----------
+function PortalsTab({ settings, missing, onSave }) {
+  const [p, setP] = useState({ perfume: '', reloj: '', ...(settings?.portals ?? {}) })
+  return (
+    <>
+      <p className="adm__help">Las dos fotos grandes de la portada (tarjetas “Perfumes” y “Relojería”). Si quitas una, la tienda usa la foto original. Va mejor una foto vertical con fondo oscuro.</p>
+      {missing && <p className="adm__error">Falta crear la tabla de ajustes: corre otra vez <b>supabase/lattafa.sql</b> en el SQL Editor de Supabase.</p>}
+      <div className="adm__faces">
+        <PhotoSlot label="Tarjeta Perfumes" value={p.perfume} onChange={(v) => setP((c) => ({ ...c, perfume: v }))} />
+        <PhotoSlot label="Tarjeta Relojería" value={p.reloj} onChange={(v) => setP((c) => ({ ...c, reloj: v }))} />
+      </div>
+      <div className="adm__actions">
+        <button type="button" className="adm__btn adm__btn--solid" onClick={() => onSave(p)}>Guardar portada</button>
+      </div>
+    </>
+  )
+}
+
 // ---------- Ofertas ----------
-function OffersTab({ products, onSet }) {
-  const [pick, setPick] = useState('')
+function OffersTab({ products, onSet, onSetMany }) {
+  const [picked, setPicked] = useState([]) // ids marcados
+  const [find, setFind] = useState('')
+  const [open, setOpen] = useState(false) // formulario "Nueva oferta"
   const [pct, setPct] = useState('20')
   const [ends, setEnds] = useState('')
   const clamp = (v) => Math.min(90, Math.max(1, Math.round(Number(v)) || 0))
@@ -201,14 +296,21 @@ function OffersTab({ products, onSet }) {
     <>
       <p className="adm__help">Ponle un descuento a un producto, con fecha de fin opcional: al llegar la hora la oferta se quita sola y el precio vuelve a la normalidad. En la tienda sale el precio anterior tachado.</p>
       {products.length === 0 && <p className="adm__empty">Primero crea productos en la pestaña Productos.</p>}
-      <div className="adm__box">
+      {!open && <button type="button" className="adm__btn adm__btn--solid" onClick={() => setOpen(true)} disabled={!free.length}>+ Nueva oferta</button>}
+      {open && <div className="adm__box">
+        <h3 style={{ margin: '0 0 10px' }}>Nueva oferta</h3>
+        <label>Productos (marca todos los que quieras)
+          <input type="search" placeholder="Buscar producto…" value={find} onChange={(e) => setFind(e.target.value)} />
+        </label>
+        <div className="adm__pickbox">
+          {free.filter((p) => norm(p.name).includes(norm(find.trim()))).map((p) => (
+            <label key={p.id} className="adm__check">
+              <input type="checkbox" checked={picked.includes(p.id)} onChange={() => setPicked((c) => (c.includes(p.id) ? c.filter((x) => x !== p.id) : [...c, p.id]))} /> {p.name}
+            </label>
+          ))}
+        </div>
+        <p className="adm__help">{picked.length} {picked.length === 1 ? 'producto marcado' : 'productos marcados'}</p>
         <div className="adm__row">
-          <label>Producto
-            <select value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Escoge un producto…</option>
-              {free.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
           <label>Descuento (%)<input type="number" min="1" max="90" value={pct} onChange={(e) => setPct(e.target.value)} /></label>
           <label>Termina (opcional)<input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} /></label>
         </div>
@@ -219,11 +321,14 @@ function OffersTab({ products, onSet }) {
           <button type="button" className="adm__btn" onClick={() => setEnds(toInput(inHours(168)))}>7 días</button>
           <button type="button" className="adm__btn" onClick={() => setEnds('')}>Sin fecha</button>
         </div>
-        <button
-          type="button" className="adm__btn adm__btn--solid" disabled={!pick || !(Number(pct) > 0)}
-          onClick={() => { onSet(products.find((p) => String(p.id) === pick), { discount_percent: clamp(pct), offer_ends_at: ends ? new Date(ends).toISOString() : '' }); setPick('') }}
-        >Agregar a las ofertas</button>
-      </div>
+        <div className="adm__actions">
+          <button
+            type="button" className="adm__btn adm__btn--solid" disabled={!picked.length || !(Number(pct) > 0)}
+            onClick={() => { onSetMany(products.filter((p) => picked.includes(p.id)), { discount_percent: clamp(pct), offer_ends_at: ends ? new Date(ends).toISOString() : '' }); setPicked([]); setOpen(false) }}
+          >Crear oferta{picked.length > 1 ? ` (${picked.length} productos)` : ''}</button>
+          <button type="button" className="adm__btn" onClick={() => { setOpen(false); setPicked([]) }}>Cancelar</button>
+        </div>
+      </div>}
 
       <h2 className="adm__h2">En oferta ({inOffer.length})</h2>
       <ul className="adm__list">
@@ -278,6 +383,20 @@ function PhotoSlot({ label, value, onChange, hint, shape = false, onOutline }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [draft, setDraft] = useState(null) // foto elegida que se está recortando
+  // Termina el recorte: sube la foto (con Supabase) y la deja puesta en el casillero.
+  const finish = async (url, outline, holes) => {
+    setDraft(null)
+    setBusy(true)
+    setErr('')
+    try {
+      onChange(await store.persistImage(url))
+      if (outline !== undefined) onOutline?.(outline, holes ?? [])
+    } catch (x) {
+      setErr(`No se pudo subir: ${x.message || 'error'}`)
+    } finally {
+      setBusy(false)
+    }
+  }
   const pick = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -309,8 +428,8 @@ function PhotoSlot({ label, value, onChange, hint, shape = false, onOutline }) {
       {hint && <small className="adm__help">{hint}</small>}
       {err && <small className="adm__error">{err}</small>}
       {draft && (shape
-        ? <ShapeCropper src={draft} onCancel={() => setDraft(null)} onDone={({ url, outline }) => { onChange(url); onOutline?.(outline); setDraft(null) }} />
-        : <Cropper src={draft} onCancel={() => setDraft(null)} onDone={(url) => { onChange(url); setDraft(null) }} />)}
+        ? <ShapeCropper src={draft} onCancel={() => setDraft(null)} onDone={({ url, outline, holes }) => finish(url, outline, holes)} />
+        : <Cropper src={draft} onCancel={() => setDraft(null)} onDone={(url) => finish(url)} />)}
     </div>
   )
 }
@@ -325,7 +444,7 @@ function PhotoList({ photos, onChange }) {
     setBusy(true)
     try {
       const urls = []
-      for (const f of files) urls.push(await store.uploadImage(f))
+      for (const f of files) urls.push(await store.persistImage(await store.uploadImage(f)))
       onChange([...photos, ...urls])
     } finally {
       setBusy(false)
@@ -354,6 +473,12 @@ function PhotoList({ photos, onChange }) {
 }
 
 const BLANK_BOTTLE = { enabled: false, photos: { front: '', back: '', left: '', right: '', top: '', bottom: '' }, outlines: {} }
+const WATCH_VIEWS = [
+  ['front', 'Frente', 'El reloj de frente, con la correa. Marca la esfera y la correa.'],
+  ['back', 'Atrás', 'La tapa trasera con la correa.'],
+  ['left', 'Costado', 'De lado: define el grosor (caja gruesa, correa delgada).'],
+  ['right', 'Otro costado', 'Del otro lado (opcional).'],
+]
 const BOTTLE_VIEWS = [
   ['front', 'Frente', 'Con la tapa, de frente.'],
   ['back', 'Atrás', 'Con la tapa, por detrás.'],
@@ -376,9 +501,9 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
     const bt = { ...BLANK_BOTTLE, ...cur.bottle }
     return { bottle: { ...bt, photos: { ...bt.photos, [k]: url }, outlines: url ? bt.outlines : { ...bt.outlines, [k]: null } } }
   })
-  const setBOutline = (k, o) => set((cur) => {
+  const setBOutline = (k, o, holes = []) => set((cur) => {
     const bt = { ...BLANK_BOTTLE, ...cur.bottle }
-    return { bottle: { ...bt, outlines: { ...bt.outlines, [k]: o } } }
+    return { bottle: { ...bt, outlines: { ...bt.outlines, [k]: o, [`${k}Holes`]: holes } } }
   })
   const setM = (patch) => set((cur) => ({ model3d: { ...cur.model3d, ...patch } }))
   const setFace = (k, v) => set((cur) => ({ model3d: { ...cur.model3d, faces: { ...cur.model3d.faces, [k]: v } } }))
@@ -469,10 +594,19 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
       <h3>Vista 3D (para girar con el dedo)</h3>
       <label className="adm__check adm__check--card">
         <input type="checkbox" checked={m.enabled} onChange={(e) => setM({ enabled: e.target.checked })} />
-        <span><b>Mostrar el producto en 3D</b><small className="adm__help">{isPerfume ? 'Arma la caja con una foto por cada lado.' : 'Arma un reloj con la carátula y la parte de atrás.'} Los lados que falten se completan solos.</small></span>
+        <span><b>Mostrar el producto en 3D</b><small className="adm__help">{isPerfume ? 'Arma la caja con una foto por cada lado.' : 'Versión rápida: carátula y parte de atrás en una forma fija. Para la forma real del reloj usa la sección de abajo.'} Los lados que falten se completan solos.</small></span>
       </label>
+      {m.enabled && !isPerfume && (
+        <div className="adm__depth">
+          Forma
+          <select value={m.shape === 'box' ? 'box' : 'watch'} onChange={(e) => setM({ shape: e.target.value })}>
+            <option value="watch">Reloj redondeado (carátula y atrás)</option>
+            <option value="box">Caja con las 6 caras (frente, atrás, lados, arriba, abajo)</option>
+          </select>
+        </div>
+      )}
       {m.enabled && (
-        isPerfume ? (
+        isPerfume || m.shape === 'box' ? (
           <>
           <div className="adm__faces">
             <PhotoSlot label="Frente" value={m.front} onChange={(v) => setM({ front: v })} hint="Si la dejas vacía usa la portada." />
@@ -500,23 +634,19 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
         )
       )}
 
-      {isPerfume && (
+      <h3>{isPerfume ? 'Frasco en 3D (opcional)' : 'Reloj en 3D con su forma (recomendado)'}</h3>
+      <label className="adm__check adm__check--card">
+        <input type="checkbox" checked={b.enabled} onChange={(e) => setB({ enabled: e.target.checked })} />
+        <span><b>{isPerfume ? 'Mostrar también el frasco en 3D' : 'Mostrar el reloj en 3D con su forma real'}</b><small className="adm__help">{isPerfume ? 'En la ficha aparecen los botones “Caja” y “Frasco”. ' : 'Reemplaza al 3D rápido de arriba. '}Cada vista se recorta marcando muchos puntos alrededor de {isPerfume ? 'el frasco' : 'el reloj (esfera redonda y correa)'} para que tome su forma.</small></span>
+      </label>
+      {b.enabled && (
         <>
-          <h3>Frasco en 3D (opcional)</h3>
-          <label className="adm__check adm__check--card">
-            <input type="checkbox" checked={b.enabled} onChange={(e) => setB({ enabled: e.target.checked })} />
-            <span><b>Mostrar también el frasco en 3D</b><small className="adm__help">En la ficha aparecen los botones “Caja” y “Frasco”. El frente se recorta marcando muchos puntos alrededor del frasco para que tome su forma.</small></span>
-          </label>
-          {b.enabled && (
-            <>
-              <p className="adm__help">Sube cada vista y márcale muchos puntos alrededor del frasco. El frente y un costado son los más importantes: de ahí sale la forma y el grosor. Las vistas que falten se rellenan con vidrio oscuro.</p>
-              <div className="adm__faces">
-                {BOTTLE_VIEWS.map(([k, label, hint]) => (
-                  <PhotoSlot key={k} label={label} shape value={b.photos[k]} onChange={(v) => setBPhoto(k, v)} onOutline={(o) => setBOutline(k, o)} hint={hint} />
-                ))}
-              </div>
-            </>
-          )}
+          <p className="adm__help">Sube cada vista y márcale muchos puntos siguiendo el borde. El frente y un costado son los más importantes: de ahí sale la forma y el grosor. Las vistas que falten se rellenan con un color oscuro.</p>
+          <div className="adm__faces">
+            {(isPerfume ? BOTTLE_VIEWS : WATCH_VIEWS).map(([k, label, hint]) => (
+              <PhotoSlot key={k} label={label} shape value={b.photos[k]} onChange={(v) => setBPhoto(k, v)} onOutline={(o, hs) => setBOutline(k, o, hs)} hint={hint} />
+            ))}
+          </div>
         </>
       )}
 

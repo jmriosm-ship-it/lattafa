@@ -39,7 +39,7 @@ export default function Cropper({ src, onDone, onCancel }) {
       <div className="crop__panel">
         <p className="crop__hint">Arrastra los 4 puntos hasta las esquinas del producto (sin el fondo). La foto se recorta y se endereza sola.</p>
         <div className="crop__stage" ref={stageRef} onPointerMove={move} onPointerUp={() => (drag.current = -1)} onPointerCancel={() => (drag.current = -1)}>
-          <img ref={imgRef} src={src} alt="Foto para recortar" draggable="false" />
+          <img ref={imgRef} src={src} crossOrigin="anonymous" alt="Foto para recortar" draggable="false" />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={poly} /></svg>
           {corners.map(([x, y], i) => (
             <button
