@@ -1,0 +1,8 @@
+.section { max-width: var(--max); margin: 0 auto; padding: 112px 24px 0; }
+.section__head { text-align: center; }
+.section__head .heading { margin-bottom: 20px; }
+.section__head .ornament { margin: 0 auto 56px; }
+
+@media (max-width: 760px) {
+  .section { padding-top: 80px; }
+}

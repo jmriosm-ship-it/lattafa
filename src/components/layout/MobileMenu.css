@@ -1,0 +1,28 @@
+.mmenu {
+  position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain;
+  background: rgba(10, 8, 4, .97); backdrop-filter: blur(20px); border-bottom: 1px solid var(--gold-700); padding: 8px 20px 22px;
+  transform-origin: top;
+}
+.mmenu > ul, .mmenu__group ul { list-style: none; margin: 0; padding: 0; }
+.mmenu__row {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 17px 2px; border-bottom: 1px solid var(--line);
+  font-family: var(--font-display); font-size: 26px; font-weight: 600; text-align: left; color: var(--text);
+}
+.mmenu__row svg { transition: transform .3s; color: var(--gold-300); }
+.mmenu__row[aria-expanded='true'] svg { transform: rotate(180deg); }
+.mmenu__sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.22, 1, .36, 1); }
+.mmenu__sub[data-open] { grid-template-rows: 1fr; }
+.mmenu__sub > div { overflow: hidden; }
+.mmenu__group { padding: 14px 2px 4px; }
+.mmenu__group p { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold-500); margin-bottom: 4px; }
+.mmenu__group button { display: flex; justify-content: space-between; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; text-align: left; }
+.mmenu__group button i { color: var(--gold-300); font-style: normal; }
+.mmenu__group button:active { color: var(--gold-100); }
+.mmenu__wa { position: relative; overflow: hidden; display: grid; place-items: center; height: 50px; margin-top: 20px; border-radius: 9999px; background: var(--gold-gradient); color: #1a1405; font-weight: 500; }
+
+@keyframes mmenu-in { from { opacity: 0; transform: scaleY(.96) translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes mmenu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scaleY(.96) translateY(-8px); } }
+.presence[data-state='open'] > .mmenu { animation: mmenu-in .3s cubic-bezier(.22, 1, .36, 1) both; }
+.presence[data-state='closed'] > .mmenu { animation: mmenu-out .2s ease-in both; pointer-events: none; }
+.presence[data-state='open'] .mmenu > ul > li { animation: rise .4s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 50ms); }
+@media (min-width: 901px) { .mmenu { display: none; } }

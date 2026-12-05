@@ -1,0 +1,29 @@
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 12px 26px; border-radius: 9999px; font-weight: 500;
+  transition: transform .2s, box-shadow .2s, background .2s, color .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn--sm { padding: 8px 18px; font-size: 14px; }
+.btn--gold { background: var(--gold-gradient); color: #1a1405; }
+.btn--gold:hover { box-shadow: 0 0 28px rgba(245, 213, 106, .35); }
+.btn--ghost { border: 1px solid var(--gold-700); color: var(--gold-300); }
+.btn--ghost:hover { background: rgba(212, 166, 42, .1); }
+.btn--outline { border: 1px solid var(--gold-700); color: var(--gold-300); }
+.btn--outline:hover { background: var(--gold-gradient); color: #1a1405; border-color: transparent; }
+/* Enlace editorial (B): texto con subrayado fino */
+.btn--link { padding: 0; border-radius: 0; color: var(--gold-300); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid var(--gold-700); padding-bottom: 3px; }
+.btn--link:hover { color: var(--gold-100); border-color: var(--gold-300); }
+
+/* Botones de WhatsApp: destello, latido de anillo y sacudón periódico */
+.btn--attn { position: relative; overflow: hidden; animation: attn-nudge 4.5s ease-in-out 1.5s infinite; }
+.btn--attn::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); animation: attn-shine 3s ease-in-out infinite;
+}
+.btn--attn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: attn-pulse 2.2s ease-out infinite; }
+.btn--attn:hover { animation-play-state: paused; }
+@keyframes attn-shine { 0% { left: -60%; } 45%, 100% { left: 130%; } }
+@keyframes attn-pulse { 0% { box-shadow: 0 0 0 0 rgba(245, 213, 106, .5); } 70%, 100% { box-shadow: 0 0 0 14px rgba(245, 213, 106, 0); } }
+@keyframes attn-nudge { 0%, 78%, 100% { transform: none; } 82% { transform: translateX(-3px) rotate(-.5deg); } 86% { transform: translateX(3px) rotate(.5deg); } 90% { transform: translateX(-2px); } 94% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .btn--attn, .btn--attn::before, .btn--attn::after { animation: none; } }

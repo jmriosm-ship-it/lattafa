@@ -1,0 +1,5 @@
+.band {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 40px;
+  background: var(--gold-300); color: #1a1405; padding: 12px 24px;
+  font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 500;
+}

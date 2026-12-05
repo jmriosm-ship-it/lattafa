@@ -1,0 +1,39 @@
+/* Capa fija detrás de todo el sitio */
+.pbg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* Luz base desde abajo */
+.pbg__glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 100%, rgba(212, 166, 42, .12), transparent 65%); }
+
+/* Destello que barre, como brillo sobre metal (más tenue y lento que antes) */
+.pbg__sweep {
+  position: absolute; top: -20%; bottom: -20%; left: -20%; width: 14%;
+  background: linear-gradient(90deg, transparent, rgba(245, 213, 106, .09), transparent);
+  transform: skewX(-20deg);
+  animation: pbg-sweep 11s ease-in-out infinite;
+}
+@keyframes pbg-sweep {
+  0%, 20% { left: -20%; }
+  100% { left: 120%; }
+}
+
+/* Polvo dorado que sube y se apaga */
+.pbg__dust {
+  position: absolute; bottom: -8px; border-radius: 50%; will-change: transform, opacity;
+  background: var(--gold-300); box-shadow: 0 0 6px rgba(245, 213, 106, .7);
+  opacity: 0; animation: pbg-rise linear infinite;
+}
+@keyframes pbg-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: .65; }
+  100% { transform: translate(var(--drift), -105svh); opacity: 0; }
+}
+
+/* Celular: la mitad de las chispas */
+@media (max-width: 760px) {
+  .pbg__dust:nth-child(even) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pbg__sweep, .pbg__dust { animation: none; }
+  .pbg__dust { opacity: .4; }
+}

@@ -1,0 +1,42 @@
+.loc {
+  position: relative; max-width: 1040px; margin: 0 auto; min-height: 460px;
+  border: 1px solid var(--gold-700); border-radius: 24px; overflow: hidden; background: #0a0805;
+}
+.loc__map { position: absolute; inset: 0; color: var(--gold-500); }
+.loc__frame {
+  position: absolute; top: 0; bottom: 0; right: 0; left: 36%; width: 64%; height: 100%; border: 0;
+  /* Mapa en tonos oscuros para que combine con la página */
+  filter: invert(92%) hue-rotate(180deg) saturate(.55) sepia(.35) brightness(.95) contrast(1.05);
+}
+
+.loc__card {
+  position: absolute; left: 24px; top: 24px; bottom: 24px; width: min(360px, 44%);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 24px;
+  background: rgba(14, 12, 8, .94); backdrop-filter: blur(16px);
+  border: 1px solid var(--gold-700); border-radius: 18px;
+}
+.loc__card h3 { font-family: var(--font-display); font-size: 32px; font-weight: 600; margin-top: 10px; line-height: 1.05; }
+.loc__addr { color: var(--muted); margin-bottom: 8px; }
+
+.loc__status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 9999px; padding: 4px 12px; }
+.loc__status i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.loc__status.is-open { color: #7ddc9a; border-color: #2f6b44; }
+.loc__status.is-open i { background: #7ddc9a; animation: loc-blink 1.6s ease-in-out infinite; }
+@keyframes loc-blink { 50% { opacity: .25; } }
+
+.loc__hours { list-style: none; width: 100%; margin: 4px 0 14px; }
+.loc__hours li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.loc__hours li.is-today { color: var(--gold-300); }
+.loc__hours li.is-today span:first-child { font-weight: 500; }
+
+/* Entrada: la tarjeta se desliza y el pin aparece */
+.loc:not([data-visible]) .loc__card { opacity: 0; transform: translateX(-24px); }
+.loc[data-visible] .loc__card { animation: loc-card .9s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes loc-card { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+  .loc { min-height: 0; display: flex; flex-direction: column; }
+  .loc__map { position: relative; height: 220px; flex: none; }
+  .loc__card { position: relative; inset: auto; width: auto; margin: 0; border: 0; border-top: 1px solid var(--gold-700); border-radius: 0; }
+  .loc__frame { left: 0; width: 100%; }
+}

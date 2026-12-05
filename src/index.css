@@ -1,0 +1,46 @@
+:root {
+  /* Paleta tomada del logo: negro profundo + dorado metálico */
+  --black: #000000;
+  --charcoal: #0e0c08;
+  --card: #15120b;
+  --line: #2a2315;
+  --gold-100: #fff1b8;
+  --gold-300: #f5d56a;
+  --gold-500: #d4a62a;
+  --gold-700: #8a6a14;
+  --text: #f3ead2;
+  --muted: #a39878;
+  --gold-gradient: linear-gradient(135deg, #fff1b8 0%, #f5d56a 30%, #d4a62a 60%, #8a6a14 100%);
+
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --radius-card: 28px;
+  --max: 1280px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation: none !important; transition: none !important; }
+}
+
+/* Arco: forma del logo, reutilizable (C) */
+.arch { border-radius: 999px 999px 0 0; }
+
+/* El contenido va por encima del fondo fijo (PageBackground) */
+main, footer { position: relative; }

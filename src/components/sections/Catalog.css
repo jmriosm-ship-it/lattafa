@@ -1,0 +1,12 @@
+.catalog__tabs { display: flex; justify-content: center; }
+.catalog__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 48px 28px; }
+.catalog__note { margin-top: 40px; text-align: center; font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.catalog__query { text-align: center; margin: -16px 0 32px; color: var(--muted); }
+.catalog__query strong { color: var(--gold-300); font-weight: 500; }
+.catalog__query button { margin-left: 14px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-300); border-bottom: 1px solid var(--gold-700); }
+.catalog__empty { text-align: center; padding: 40px 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+
+/* Celular: dos productos por fila */
+@media (max-width: 560px) {
+  .catalog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 12px; }
+}

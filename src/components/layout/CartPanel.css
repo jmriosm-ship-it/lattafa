@@ -1,0 +1,28 @@
+.cart {
+  position: absolute; top: 100%; right: max(12px, calc((100% - var(--max)) / 2 + 24px)); margin-top: 8px;
+  width: min(380px, calc(100% - 24px));
+  background: rgba(14, 12, 8, .96); backdrop-filter: blur(20px);
+  border: 1px solid var(--gold-700); border-radius: 20px; padding: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .7); transform-origin: top right;
+}
+.cart__head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 12px; border-bottom: 1px solid var(--line); }
+.cart__head h3 { font-family: var(--font-display); font-size: 26px; font-weight: 600; }
+.cart__clear { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.cart__clear:hover { color: var(--gold-300); }
+.cart__empty { text-align: center; padding: 28px 0 12px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.cart__list { list-style: none; max-height: 280px; overflow-y: auto; }
+.cart__list li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.cart__info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cart__name { font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.1; }
+.cart__meta { font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.cart__qty { display: flex; align-items: center; gap: 2px; border: 1px solid var(--gold-700); border-radius: 9999px; padding: 2px; }
+.cart__qty button { width: 26px; height: 26px; border-radius: 50%; color: var(--gold-300); }
+.cart__qty button:hover { background: rgba(212, 166, 42, .18); }
+.cart__qty span { min-width: 20px; text-align: center; font-size: 14px; }
+.cart__remove { font-size: 20px; color: var(--muted); width: 28px; height: 28px; }
+.cart__remove:hover { color: var(--gold-300); }
+.cart .cart__cta { width: 100%; margin-top: 14px; }
+
+.presence[data-state='open'] > .cart { animation: panel-right-in .3s cubic-bezier(.22, 1, .36, 1) both; }
+.presence[data-state='closed'] > .cart { animation: panel-right-out .2s ease-in both; pointer-events: none; }
+.presence[data-state='open'] .cart__list li { animation: rise .35s cubic-bezier(.22, 1, .36, 1) both; }

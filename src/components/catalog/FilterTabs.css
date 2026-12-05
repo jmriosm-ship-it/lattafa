@@ -1,0 +1,5 @@
+/* B: filtros como texto con subrayado, sin cápsula */
+.tabs { display: inline-flex; gap: 32px; margin-bottom: 44px; border-bottom: 1px solid var(--line); }
+.tab { padding: 0 2px 12px; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color .2s, border-color .2s; }
+.tab:hover { color: var(--text); }
+.tab.is-active { color: var(--gold-300); border-color: var(--gold-300); }

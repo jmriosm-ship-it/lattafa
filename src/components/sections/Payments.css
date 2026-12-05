@@ -1,0 +1,16 @@
+.pay { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; max-width: 1040px; margin: 0 auto; }
+.pay__card {
+  text-align: center; padding: 28px 18px; border: 1px solid var(--gold-700); border-radius: 18px; background: var(--card);
+  opacity: 0; transition: transform .35s cubic-bezier(.22, 1, .36, 1), border-color .3s;
+}
+.pay[data-visible] .pay__card { animation: pay-in .8s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 140ms); }
+@keyframes pay-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+.pay__card:hover { transform: translateY(-6px); border-color: var(--gold-300); }
+.pay__icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 14px; border: 1px solid var(--gold-500); border-radius: 50%; color: var(--gold-300); }
+.pay__icon::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--gold-500); animation: pay-ring 2.4s ease-out infinite; }
+@keyframes pay-ring { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.8); opacity: 0; } }
+.pay__card h3 { font-family: var(--font-display); font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+.pay__card p { color: var(--muted); font-size: 14px; }
+@media (max-width: 900px) { .pay { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .pay { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pay__card { opacity: 1; animation: none !important; } .pay__icon::before { animation: none; } }

@@ -1,0 +1,67 @@
+.footer { margin-top: 112px; border-top: 1px solid var(--line); }
+.footer__grid {
+  max-width: var(--max); margin: 0 auto; padding: 56px 24px 48px;
+  display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 40px; align-items: start;
+}
+.footer__name { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.footer__brand p { color: var(--muted); font-size: 14px; margin: 10px 0 16px; max-width: 280px; }
+.footer__social { display: flex; gap: 8px; }
+.footer__social a {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--gold-700); color: var(--gold-500);
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), background .25s, color .25s;
+}
+.footer__social a:hover, .footer__social a:focus-visible { background: var(--gold-300); color: #000; transform: translateY(-4px); }
+.footer__social svg { width: 18px; height: 18px; }
+
+.footer__col h4 { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--gold-500); font-weight: 500; margin-bottom: 14px; }
+.footer__col ul { list-style: none; }
+.footer__col li { color: var(--muted); font-size: 14px; padding: 4px 0; }
+.footer__col a:hover { color: var(--gold-300); }
+.footer__hours { padding-top: 10px !important; }
+
+.footer__legal { background: var(--black); padding: 22px 24px 30px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.footer__policies { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
+.footer__policies button { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid transparent; padding-bottom: 2px; transition: color .2s, border-color .2s; }
+.footer__policies button:hover, .footer__policies button:focus-visible { color: var(--gold-300); border-color: var(--gold-700); }
+.footer__copy { text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+
+@media (max-width: 900px) {
+  .footer__grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .footer__grid { grid-template-columns: 1fr; }
+}
+
+/* Medios de pago */
+.footer__pay { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.footer__pay-label { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-300); }
+.footer__pay ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.footer__pay li {
+  min-width: 78px; height: 34px; padding: 0 14px; display: grid; place-items: center;
+  border: 1px solid var(--gold-700); border-radius: 8px; background: rgba(255, 255, 255, .03);
+  color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  transition: border-color .25s, transform .25s, background .25s;
+}
+.footer__pay li:hover { border-color: var(--gold-300); background: rgba(212, 166, 42, .1); transform: translateY(-3px); }
+.footer__pay img { display: block; height: 20px; width: auto; }
+
+/* Logo gigante con destello */
+.footer__mark {
+  display: block; text-align: center; font-family: var(--font-display); font-weight: 600; letter-spacing: .2em;
+  font-size: clamp(56px, 14vw, 190px); line-height: 1; padding: 8px 0 28px; text-indent: .2em;
+  color: transparent; background: linear-gradient(100deg, #4a3a10 30%, #f3d77a 50%, #4a3a10 70%) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: footer-shine 6s linear infinite;
+}
+@keyframes footer-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Entrada en cascada de las columnas */
+.footer__brand, .footer__col { opacity: 0; }
+.footer[data-visible] .footer__brand, .footer[data-visible] .footer__col { animation: footer-rise .8s cubic-bezier(.22, 1, .36, 1) both; }
+.footer[data-visible] .footer__col:nth-of-type(1) { animation-delay: .15s; }
+.footer[data-visible] .footer__col:nth-of-type(2) { animation-delay: .3s; }
+@keyframes footer-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .footer__brand, .footer__col { opacity: 1; animation: none !important; }
+  .footer__mark { animation: none; background-position: 50% 0; }
+}

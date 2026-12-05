@@ -1,0 +1,35 @@
+/* Manifiesto */
+.about__manifesto {
+  max-width: 820px; margin: 0 auto 64px; text-align: center;
+  font-family: var(--font-display); font-weight: 500; font-size: clamp(28px, 4.4vw, 46px); line-height: 1.2;
+}
+.about__word { display: inline-block; white-space: pre; opacity: 0; transform: translateY(12px); }
+.about__word.is-gold { color: var(--gold-300); font-style: italic; }
+.about[data-visible] .about__word { animation: word-in .7s cubic-bezier(.22, 1, .36, 1) both; animation-delay: var(--d); }
+@keyframes word-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Valores */
+.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 960px; margin: 0 auto; }
+.value {
+  text-align: center; padding: 28px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--charcoal);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), border-color .3s, box-shadow .3s;
+  opacity: 0;
+}
+.about[data-visible] .value { animation: value-in .8s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(1.6s + var(--i) * 150ms); }
+@keyframes value-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+.value:hover { transform: translateY(-6px); border-color: var(--gold-500); box-shadow: 0 16px 40px rgba(212, 166, 42, .12); }
+
+.value__icon { width: 44px; height: 44px; margin: 0 auto 12px; display: block; color: var(--gold-500); }
+.vicon__path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.about[data-visible] .vicon__path { animation: draw 1.4s ease-out both; animation-delay: calc(1.9s + var(--i, 0) * .15s); }
+.value:hover .vicon__path { animation: redraw 1.2s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes redraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.value h3 { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-bottom: 6px; }
+.value p { color: var(--muted); font-size: 15px; }
+
+@media (max-width: 760px) {
+  .values { grid-template-columns: 1fr; }
+  .about[data-visible] .value { animation-delay: calc(1.2s + var(--i) * 120ms); }
+}
