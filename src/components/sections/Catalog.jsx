@@ -41,7 +41,7 @@ export default function Catalog({ query = '', onClearQuery, onOpen }) {
         </div>
       ) : (
         <div className="catalog__empty">
-          <p>No encontramos productos con esa búsqueda.</p>
+          <p>{PRODUCTS.length === 0 ? 'Pronto tendremos productos aquí. Escríbenos y te asesoramos.' : 'No encontramos productos con esa búsqueda.'}</p>
           <Button variant="ghost" className="btn--attn" href={whatsappLink(`Hola, estoy buscando: ${query}`)} external>
             Preguntar por WhatsApp
           </Button>
@@ -49,9 +49,6 @@ export default function Catalog({ query = '', onClearQuery, onOpen }) {
       )}
       </div>
 
-      <p className="catalog__note">
-        Imágenes y precios de ejemplo: se reemplazan con las fotos reales del inventario.
-      </p>
     </Section>
   )
 }
