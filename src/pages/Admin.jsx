@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as store from '../lib/adminStore'
 import { loadCatalog } from '../lib/catalog'
 import Cropper from './Cropper'
@@ -96,6 +96,8 @@ function Panel() {
   const [msg, setMsg] = useState('')
   const [q, setQ] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [bulk, setBulk] = useState({ type: 'perfume', busy: false })
+  const bulkRef = useRef(null)
 
   const reload = async () => {
     setData(await store.loadRaw())
@@ -127,6 +129,59 @@ function Panel() {
 
   const seed = () => window.confirm('Esto copia al panel los productos y categorías que hoy tiene la tienda, para que puedas editarlos. ¿Continuar?') && attempt(store.seedFromStatic, 'Productos cargados')
   const clearAll = () => window.confirm('¿Borrar TODO lo del panel (productos, categorías y ofertas)? La tienda vuelve a mostrar el catálogo original.') && attempt(store.clearAll, 'Datos de prueba borrados')
+  // Subida masiva de fotos: el nombre de cada archivo es el nombre del producto (ej. "9-pm-night-out.jpg" → "9 Pm Night Out").
+  // Si ya existe un producto con ese nombre se le pone la foto; si no, se crea uno nuevo. Varias fotos del mismo producto:
+  // "9pm-1.jpg", "9pm-2.jpg" (la primera es la portada y las demás van a "otras fotos").
+  const slugOf = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const bulkPhotos = async (e) => {
+    const files = [...(e.target.files || [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    e.target.value = ''
+    if (!files.length) return
+    setBulk((b) => ({ ...b, busy: true }))
+    setMsg('')
+    try {
+      const groups = new Map()
+      for (const f of files) {
+        const stem = f.name.replace(/\.[^.]+$/, '')
+        const base = stem.replace(/[\s_-]*\(?\d+\)?$/, '') || stem
+        const key = slugOf(base)
+        if (!groups.has(key)) groups.set(key, { name: base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\p{L}/gu, (c) => c.toUpperCase()), files: [] })
+        groups.get(key).files.push(f)
+      }
+      const existing = new Map(data.products.map((p) => [slugOf(p.name), p]))
+      let created = 0
+      let updated = 0
+      let n = 0
+      const failed = []
+      for (const [key, g] of groups) {
+        try {
+          const urls = []
+          for (const f of g.files) {
+            n += 1
+            setMsg(`Subiendo fotos… ${n} de ${files.length}`)
+            urls.push(await store.persistImage(await store.uploadImage(f)))
+          }
+          const old = existing.get(key)
+          if (old) {
+            const all = [old.photo, ...(old.photos ?? []), ...urls].filter(Boolean)
+            await store.saveProduct({ id: old.id, photo: all[0], photos: all.slice(1) })
+            updated += 1
+          } else {
+            await store.saveProduct({ ...store.blankProduct(bulk.type), type: bulk.type, name: g.name, photo: urls[0], photos: urls.slice(1) })
+            created += 1
+          }
+        } catch (err) {
+          failed.push(`${g.name} (${err.message || 'error'})`)
+        }
+      }
+      await done(`Listo: ${created} productos nuevos y ${updated} actualizados.${created ? ' Ahora entra a cada uno para ponerle precio y descripción.' : ''}${failed.length ? ` Fallaron ${failed.length}: ${failed.slice(0, 3).join(' · ')}` : ''}`)
+    } catch (err) {
+      setMsg(`No se pudieron subir las fotos: ${err.message || 'error'}`)
+    } finally {
+      setBulk((b) => ({ ...b, busy: false }))
+    }
+  }
+
   const removeProduct = (p) => window.confirm(`¿Borrar "${p.name}" para siempre?`) && attempt(() => store.deleteProduct(p.id), 'Producto borrado')
   const removeCategory = (c) => window.confirm(`¿Borrar la categoría "${c.name}"? Los productos no se borran.`) && attempt(() => store.deleteCategory(c.id), 'Categoría borrada')
   const setOffer = (p, patch) => attempt(() => store.saveProduct({ id: p.id, ...patch }), patch.discount_percent ? 'Oferta guardada' : 'Quitado de las ofertas')
@@ -178,11 +233,28 @@ function Panel() {
                   <button type="button" className="adm__btn adm__btn--solid" onClick={() => newProduct('perfume')}>+ Nuevo perfume</button>
                   <button type="button" className="adm__btn adm__btn--solid" onClick={() => newProduct('reloj')}>+ Nuevo reloj</button>
                 </div>
+                <div className="adm__box">
+                  <b>Subir muchas fotos de una vez</b>
+                  <p className="adm__help">
+                    Cada foto crea un producto con el <b>nombre del archivo</b> (por ejemplo <code>badee-al-oud.jpg</code> → “Badee Al Oud”).
+                    Si ya existe un producto con ese nombre, la foto se le agrega. Varias fotos del mismo producto: <code>badee-1.jpg</code>, <code>badee-2.jpg</code> (la primera es la portada).
+                    Después entras a cada uno para poner precio y descripción.
+                  </p>
+                  <div className="adm__row">
+                    <label>Son
+                      <select value={bulk.type} onChange={(e) => setBulk((b) => ({ ...b, type: e.target.value }))}>
+                        <option value="perfume">Perfumes</option>
+                        <option value="reloj">Relojes</option>
+                      </select>
+                    </label>
+                    <button type="button" className="adm__btn adm__btn--solid" disabled={bulk.busy} onClick={() => bulkRef.current?.click()}>{bulk.busy ? 'Subiendo…' : 'Elegir fotos (varias)'}</button>
+                    <input ref={bulkRef} type="file" accept="image/*" multiple hidden onChange={bulkPhotos} />
+                  </div>
+                </div>
                 {data.products.length === 0 ? (
                   <div className="adm__empty">
-                    <p>Todavía no hay productos en el panel: la tienda muestra el catálogo original.</p>
-                    <p className="adm__help">Crea el primero, o carga los {'productos actuales'} para editarlos desde aquí.</p>
-                    <button type="button" className="adm__btn" onClick={seed}>Cargar los productos actuales</button>
+                    <p>Todavía no hay productos en el panel.</p>
+                    <p className="adm__help">Crea el primero con los botones de arriba, o sube muchas fotos de una vez.</p>
                   </div>
                 ) : (
                   <>
