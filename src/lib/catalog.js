@@ -74,7 +74,7 @@ function fromRaw(raw) {
         discount: pct,
       }
       return {
-        id: r.id, type: r.type, name: r.name, note: r.note ?? '', tag: r.tag ?? '', photo: r.photo || '',
+        id: r.id, type: r.type, name: r.name, note: r.note ?? '', tag: r.tag ?? '', photo: r.photo || '', featured: Boolean(r.featured),
         keywords: [r.keywords, ...(r.categories ?? [])].filter(Boolean).join(' '), discount: pct,
       }
     })

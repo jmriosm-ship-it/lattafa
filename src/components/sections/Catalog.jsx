@@ -13,16 +13,21 @@ import './Catalog.css'
 
 export default function Catalog({ query = '', onClearQuery, onOpen }) {
   const { products: PRODUCTS } = useCatalog()
-  const [filter, setFilter] = useState('todos')
-  const byType = filter === 'todos' ? PRODUCTS : PRODUCTS.filter((p) => p.type === filter)
-  const visible = searchProducts(query, byType)
-  const [gridRef, seen] = useInView()
+  // Si hay productos marcados como destacados, el catálogo abre mostrando solo esos; "Todos" muestra todo.
+  const hasFeatured = PRODUCTS.some((p) => p.featured)
+  const [picked, setFilter] = useState(null)
+  const filter = picked ?? (hasFeatured ? 'destacados' : 'todos')
+  const options = hasFeatured ? [{ key: 'destacados', label: 'Destacados' }, ...FILTERS] : FILTERS
+  const byType = filter === 'todos' ? PRODUCTS : filter === 'destacados' ? PRODUCTS.filter((p) => p.featured) : PRODUCTS.filter((p) => p.type === filter)
+  // Al buscar se busca en todo el catálogo, no solo en los destacados.
+  const visible = searchProducts(query, query ? PRODUCTS : byType)
+  const [gridRef, seen] = useInView(0)
 
   return (
     <Section id="catalogo">
       <SectionHeading eyebrow="Catálogo" title="Selección destacada." />
       <div className="catalog__tabs">
-        <FilterTabs options={FILTERS} value={filter} onChange={setFilter} />
+        <FilterTabs options={options} value={filter} onChange={setFilter} />
       </div>
 
       {query && (

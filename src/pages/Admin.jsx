@@ -186,12 +186,22 @@ function Panel() {
 
   // Pone (o quita) una categoría a todos los productos marcados, sin entrar a cada uno.
   const categorizeMany = (add) => attempt(async () => {
-    for (const p of data.products.filter((x) => picked.includes(x.id))) {
+    const list = data.products.filter((x) => picked.includes(x.id))
+    for (const [i, p] of list.entries()) {
+      setMsg(`Guardando… ${i + 1} de ${list.length}`)
       const cur = p.categories ?? []
       const next = add ? [...new Set([...cur, catPick])] : cur.filter((n) => n !== catPick)
       await store.saveProduct({ id: p.id, categories: next })
     }
   }, `${add ? 'Agregados a' : 'Quitados de'} “${catPick}”: ${picked.length} productos`)
+  // Marca o desmarca como destacados a todos los productos seleccionados.
+  const featureMany = (on) => attempt(async () => {
+    const list = data.products.filter((x) => picked.includes(x.id))
+    for (const [i, p] of list.entries()) {
+      setMsg(`Guardando… ${i + 1} de ${list.length}`)
+      await store.saveProduct({ id: p.id, featured: on })
+    }
+  }, `${picked.length} productos ${on ? 'marcados como destacados' : 'ya no son destacados'}`)
   const removeMany = () => window.confirm(`¿Borrar ${picked.length} productos para siempre? No se puede deshacer.`) && attempt(async () => {
     for (const id of picked) await store.deleteProduct(id)
     setPicked([])
@@ -300,6 +310,8 @@ function Panel() {
                           </select>
                           <button type="button" className="adm__btn adm__btn--solid" disabled={!catPick} onClick={() => categorizeMany(true)}>Agregar a la categoría ({picked.length})</button>
                           <button type="button" className="adm__btn" disabled={!catPick} onClick={() => categorizeMany(false)}>Quitar de la categoría</button>
+                          <button type="button" className="adm__btn adm__btn--solid" onClick={() => featureMany(true)}>★ Marcar destacados</button>
+                          <button type="button" className="adm__btn" onClick={() => featureMany(false)}>Quitar destacados</button>
                           <button type="button" className="adm__btn" onClick={removeMany}>Borrar seleccionados ({picked.length})</button>
                         </>
                       )}
@@ -765,7 +777,7 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
       <h3>Visibilidad</h3>
       <div className="adm__checks">
         <label className="adm__check"><input type="checkbox" checked={f.active !== false} onChange={(e) => set({ active: e.target.checked })} /> Visible en la tienda</label>
-        <label className="adm__check"><input type="checkbox" checked={Boolean(f.featured)} onChange={(e) => set({ featured: e.target.checked })} /> Destacado en el menú</label>
+        <label className="adm__check"><input type="checkbox" checked={Boolean(f.featured)} onChange={(e) => set({ featured: e.target.checked })} /> Destacado (sale primero en el catálogo y en el menú)</label>
       </div>
       <div className="adm__row">
         <label>Descuento (%) — opcional<input type="number" min="1" max="90" placeholder="Sin descuento" {...bind('discount_percent')} /></label>

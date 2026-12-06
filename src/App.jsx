@@ -13,6 +13,7 @@ import CheckoutPage from './components/sections/CheckoutPage'
 import ProductPage from './components/sections/ProductPage'
 import CollectionPage from './components/sections/CollectionPage'
 import { findCategory } from './lib/collections'
+import { getCatalog } from './lib/catalog'
 
 export default function App() {
   const [query, setQuery] = useState('')
@@ -24,7 +25,15 @@ export default function App() {
 
   // Una categoría del menú abre su página; cualquier otra búsqueda filtra el catálogo y baja hasta él.
   const handleSearch = (q) => {
-    const category = findCategory(q)
+    let category = findCategory(q)
+    // Las tarjetas grandes de la portada ("perfume" / "reloj") abren la página "Todos los perfumes / relojes".
+    if (!category && (q === 'perfume' || q === 'reloj')) {
+      const group = getCatalog().menu[q === 'perfume' ? 0 : 1]
+      if (group) {
+        const item = group.items.find((i) => /^todos/i.test(i.label)) ?? { label: q === 'perfume' ? 'Todos los perfumes' : 'Todos los relojes', query: q }
+        category = { group, item }
+      }
+    }
     setProduct(null)
     setCheckout(false)
     if (category) {
