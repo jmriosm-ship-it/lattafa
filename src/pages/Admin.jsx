@@ -98,7 +98,8 @@ function Panel() {
   const [typeFilter, setTypeFilter] = useState('')
   const [bulk, setBulk] = useState({ type: 'perfume', busy: false })
   const bulkRef = useRef(null)
-  const [picked, setPicked] = useState([]) // productos marcados para borrar
+  const [picked, setPicked] = useState([]) // productos marcados (para borrar o poner categoría)
+  const [catPick, setCatPick] = useState('')
 
   const reload = async () => {
     setData(await store.loadRaw())
@@ -183,6 +184,14 @@ function Panel() {
     }
   }
 
+  // Pone (o quita) una categoría a todos los productos marcados, sin entrar a cada uno.
+  const categorizeMany = (add) => attempt(async () => {
+    for (const p of data.products.filter((x) => picked.includes(x.id))) {
+      const cur = p.categories ?? []
+      const next = add ? [...new Set([...cur, catPick])] : cur.filter((n) => n !== catPick)
+      await store.saveProduct({ id: p.id, categories: next })
+    }
+  }, `${add ? 'Agregados a' : 'Quitados de'} “${catPick}”: ${picked.length} productos`)
   const removeMany = () => window.confirm(`¿Borrar ${picked.length} productos para siempre? No se puede deshacer.`) && attempt(async () => {
     for (const id of picked) await store.deleteProduct(id)
     setPicked([])
@@ -284,7 +293,15 @@ function Panel() {
                         /> Seleccionar todos ({shown.length})
                       </label>
                       {picked.length > 0 && (
-                        <button type="button" className="adm__btn" onClick={removeMany}>Borrar seleccionados ({picked.length})</button>
+                        <>
+                          <select value={catPick} onChange={(e) => setCatPick(e.target.value)} aria-label="Categoría">
+                            <option value="">Categoría…</option>
+                            {cats.map((c) => <option key={c.id} value={c.name}>{c.name} ({TYPES[c.type]})</option>)}
+                          </select>
+                          <button type="button" className="adm__btn adm__btn--solid" disabled={!catPick} onClick={() => categorizeMany(true)}>Agregar a la categoría ({picked.length})</button>
+                          <button type="button" className="adm__btn" disabled={!catPick} onClick={() => categorizeMany(false)}>Quitar de la categoría</button>
+                          <button type="button" className="adm__btn" onClick={removeMany}>Borrar seleccionados ({picked.length})</button>
+                        </>
                       )}
                     </div>
                     <ul className="adm__list">
