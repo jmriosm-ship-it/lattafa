@@ -107,3 +107,4 @@
 .adm__login h1 { margin-bottom: 8px; }
 .adm__link--out { margin-left: 16px; }
 .adm__pickbox { max-height: 220px; overflow: auto; border: 1px solid var(--line); padding: 8px 12px; margin: 8px 0; display: grid; gap: 6px; }
+.adm__pick { width: 20px; height: 20px; flex: none; accent-color: var(--gold-500); cursor: pointer; }

@@ -98,6 +98,7 @@ function Panel() {
   const [typeFilter, setTypeFilter] = useState('')
   const [bulk, setBulk] = useState({ type: 'perfume', busy: false })
   const bulkRef = useRef(null)
+  const [picked, setPicked] = useState([]) // productos marcados para borrar
 
   const reload = async () => {
     setData(await store.loadRaw())
@@ -143,7 +144,7 @@ function Panel() {
       const groups = new Map()
       for (const f of files) {
         const stem = f.name.replace(/\.[^.]+$/, '')
-        const base = stem.replace(/[\s_-]*\(?\d+\)?$/, '') || stem
+        const base = (bulk.group ? stem.replace(/[\s_-]*\(?\d+\)?$/, '') : stem) || stem
         const key = slugOf(base)
         if (!groups.has(key)) groups.set(key, { name: base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\p{L}/gu, (c) => c.toUpperCase()), files: [] })
         groups.get(key).files.push(f)
@@ -182,6 +183,10 @@ function Panel() {
     }
   }
 
+  const removeMany = () => window.confirm(`¿Borrar ${picked.length} productos para siempre? No se puede deshacer.`) && attempt(async () => {
+    for (const id of picked) await store.deleteProduct(id)
+    setPicked([])
+  }, `${picked.length} productos borrados`)
   const removeProduct = (p) => window.confirm(`¿Borrar "${p.name}" para siempre?`) && attempt(() => store.deleteProduct(p.id), 'Producto borrado')
   const removeCategory = (c) => window.confirm(`¿Borrar la categoría "${c.name}"? Los productos no se borran.`) && attempt(() => store.deleteCategory(c.id), 'Categoría borrada')
   const setOffer = (p, patch) => attempt(() => store.saveProduct({ id: p.id, ...patch }), patch.discount_percent ? 'Oferta guardada' : 'Quitado de las ofertas')
@@ -237,9 +242,12 @@ function Panel() {
                   <b>Subir muchas fotos de una vez</b>
                   <p className="adm__help">
                     Cada foto crea un producto con el <b>nombre del archivo</b> (por ejemplo <code>badee-al-oud.jpg</code> → “Badee Al Oud”).
-                    Si ya existe un producto con ese nombre, la foto se le agrega. Varias fotos del mismo producto: <code>badee-1.jpg</code>, <code>badee-2.jpg</code> (la primera es la portada).
-                    Después entras a cada uno para poner precio y descripción.
+                    Si ya existe un producto con ese nombre, la foto se le agrega. Después entras a cada uno para poner precio y descripción.
                   </p>
+                  <label className="adm__check">
+                    <input type="checkbox" checked={Boolean(bulk.group)} onChange={(e) => setBulk((b) => ({ ...b, group: e.target.checked }))} />
+                    Juntar las fotos que terminan en número como un solo producto (<code>badee-1.jpg</code> y <code>badee-2.jpg</code> = “Badee”)
+                  </label>
                   <div className="adm__row">
                     <label>Son
                       <select value={bulk.type} onChange={(e) => setBulk((b) => ({ ...b, type: e.target.value }))}>
@@ -268,9 +276,24 @@ function Panel() {
                         </select>
                       </label>
                     </div>
+                    <div className="adm__bar">
+                      <label className="adm__check">
+                        <input
+                          type="checkbox" checked={shown.length > 0 && shown.every((p) => picked.includes(p.id))}
+                          onChange={(e) => setPicked(e.target.checked ? shown.map((p) => p.id) : [])}
+                        /> Seleccionar todos ({shown.length})
+                      </label>
+                      {picked.length > 0 && (
+                        <button type="button" className="adm__btn" onClick={removeMany}>Borrar seleccionados ({picked.length})</button>
+                      )}
+                    </div>
                     <ul className="adm__list">
                       {shown.map((p) => (
                         <li key={p.id} className={p.active === false ? 'off' : ''}>
+                          <input
+                            type="checkbox" className="adm__pick" aria-label={`Seleccionar ${p.name}`} checked={picked.includes(p.id)}
+                            onChange={() => setPicked((c) => (c.includes(p.id) ? c.filter((x) => x !== p.id) : [...c, p.id]))}
+                          />
                           <Thumb src={p.photo} />
                           <span className="adm__info">
                             <strong>{p.name}</strong>
