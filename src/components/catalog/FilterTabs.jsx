@@ -2,7 +2,7 @@ import './FilterTabs.css'
 
 export default function FilterTabs({ options, value, onChange }) {
   return (
-    <div className="tabs" role="tablist" aria-label="Filtrar productos">
+    <div className="tabs" role="tablist" aria-label="Filtrar producto">
       {options.map((o) => (
         <button
           key={o.key}
