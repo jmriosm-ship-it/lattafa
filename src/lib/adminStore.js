@@ -234,7 +234,20 @@ export async function seedFromStatic() {
 // ---------- Fotos ----------
 // Se reduce a 1400 px para que la tienda cargue rápido. PNG y WebP conservan la transparencia. Devuelve una imagen en base64.
 export async function uploadImage(file) {
-  const bitmap = await createImageBitmap(file)
+  let bitmap
+  try {
+    bitmap = await createImageBitmap(file)
+  } catch (err) {
+    // Fotos de iPhone (HEIC/HEIF): el navegador no las abre, se convierten a JPG primero.
+    try {
+      const { default: heic2any } = await import('heic2any')
+      const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 })
+      bitmap = await createImageBitmap(Array.isArray(out) ? out[0] : out)
+      file = new File([], 'foto.jpg', { type: 'image/jpeg' })
+    } catch {
+      throw new Error(`no se pudo leer la foto (${err.message || 'formato no compatible'}). Conviértela a JPG o PNG.`)
+    }
+  }
   const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
