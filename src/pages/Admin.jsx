@@ -502,6 +502,27 @@ function Actions({ busy, onCancel }) {
   )
 }
 
+// Pega lo que está copiado sin usar el teclado (útil en pantallas táctiles).
+function PasteButton({ onText }) {
+  const [err, setErr] = useState('')
+  const paste = async () => {
+    setErr('')
+    try {
+      const text = (await navigator.clipboard.readText()).trim()
+      if (text) onText(text)
+      else setErr('No hay nada copiado.')
+    } catch {
+      setErr('El navegador no dio permiso para pegar. Toca “Permitir” cuando lo pida.')
+    }
+  }
+  return (
+    <>
+      <button type="button" className="adm__btn adm__paste" onClick={paste}>Pegar</button>
+      {err && <small className="adm__error">{err}</small>}
+    </>
+  )
+}
+
 // Una foto: subir, ver y quitar
 function PhotoSlot({ label, value, onChange, hint, shape = false, onOutline }) {
   const [busy, setBusy] = useState(false)
@@ -668,12 +689,12 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
             <option value="reloj">Reloj</option>
           </select>
         </label>
-        <label>Nombre<input required autoFocus {...bind('name')} /></label>
+        <div><label>Nombre<input required autoFocus {...bind('name')} /></label><PasteButton onText={(t) => set({ name: t })} /></div>
       </div>
       <div className="adm__row">
         <label>Etiqueta (Hombre, Mujer, Unisex, Nuevo…)<input list="adm-tags" {...bind('tag')} /></label>
         <datalist id="adm-tags"><option>Hombre</option><option>Mujer</option><option>Unisex</option><option>Nuevo</option></datalist>
-        <label>Línea corta (marca · detalle)<input placeholder="Lattafa · Extrait · 100 ml" {...bind('note')} /></label>
+        <div><label>Línea corta (marca · detalle)<input placeholder="Lattafa · Extrait · 100 ml" {...bind('note')} /></label><PasteButton onText={(t) => set({ note: t })} /></div>
       </div>
       <label>Palabras para la búsqueda (opcional)<input placeholder="arabe oud dorado…" {...bind('keywords')} /></label>
 
@@ -697,7 +718,7 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
       <button type="button" className="adm__btn" onClick={() => set({ sizes: [...f.sizes, { label: '', price: '' }] })}>+ Otro tamaño</button>
 
       <h3>Descripción</h3>
-      <label>Texto (un párrafo por línea)<textarea rows="4" {...bind('description')} /></label>
+      <div><label>Texto (un párrafo por línea)<textarea rows="4" {...bind('description')} /></label><PasteButton onText={(t) => set({ description: t })} /></div>
       <label>{isPerfume ? 'Acordes' : 'Características'} (separados por coma)<input placeholder={isPerfume ? 'Árabe, Oud, Ámbar' : 'Cronógrafo, Acero, Sumergible'} {...bind('accordsText')} /></label>
 
       <h3>Ficha técnica</h3>
