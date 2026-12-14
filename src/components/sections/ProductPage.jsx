@@ -136,6 +136,7 @@ export default function ProductPage({ product, onBack, onOpen }) {
             {detail.accords.map((a) => <li key={a}>{a}</li>)}
           </ul>
 
+          {!chosen && <p className="buy__price">Consultar precio</p>}
           {chosen && (
             <p className="buy__price" key={chosen.label}>
               {chosen.was && <s>{money.format(chosen.was)}</s>}
@@ -155,7 +156,7 @@ export default function ProductPage({ product, onBack, onOpen }) {
             </div>
           )}
 
-          <div className="buy__row">
+          {chosen && <div className="buy__row">
             <div className="buy__qty" aria-label="Cantidad">
               <button type="button" aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
               <span aria-live="polite">{qty}</span>
@@ -164,8 +165,8 @@ export default function ProductPage({ product, onBack, onOpen }) {
             <button type="button" className={`buy__add ${added ? 'is-added' : ''}`} onClick={handleAdd}>
               {added ? 'Añadido a la bolsa ✓' : 'Añadir a la bolsa'}
             </button>
-          </div>
-          <Button variant="ghost" className="btn--attn" href={whatsappLink(`Hola, quiero información de ${label}`)} external>Preguntar por WhatsApp</Button>
+          </div>}
+          <Button variant="ghost" className="btn--attn" href={whatsappLink(chosen ? `Hola, quiero información de ${label}` : `Hola, quiero saber el precio de ${label}`)} external>{chosen ? 'Preguntar por WhatsApp' : 'Consultar precio por WhatsApp'}</Button>
 
           <ul className="benefits">
             {BENEFITS.map((b, i) => (

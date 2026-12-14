@@ -38,29 +38,31 @@ export default function ProductCard({ product, index = 0, onOpen }) {
         ) : (
           <ProductArt type={type} className="card__art" />
         )}
-        <div className="card__overlay">
+        {price && <div className="card__overlay">
           <button type="button" className={`card__add ${added ? 'is-added' : ''}`} onClick={(e) => {
               e.stopPropagation()
               handleAdd()
             }}>
             {added ? 'Añadido ✓' : 'Añadir a la bolsa'}
           </button>
-        </div>
+        </div>}
       </div>
       <p className="card__tag">{tag}</p>
       <h3>
         {onOpen ? <button type="button" className="card__open" onClick={() => onOpen(product)}>{name}</button> : name}
       </h3>
       <p className="card__note">{note}</p>
-      {price && (
+      {price ? (
         <p className="card__price">
           {last.was && <s>{money.format(last.was)}</s>}
           {money.format(price)}
           {product.discount > 0 && <em className="card__off">-{product.discount}%</em>}
         </p>
+      ) : (
+        <p className="card__price">Consultar precio</p>
       )}
       <div className="card__actions">
-        <Button variant="link" href={whatsappLink(`Hola, quiero información de ${name}`)} external>
+        <Button variant="link" href={whatsappLink(price ? `Hola, quiero información de ${name}` : `Hola, quiero saber el precio de ${name}`)} external>
           Consultar
         </Button>
       </div>

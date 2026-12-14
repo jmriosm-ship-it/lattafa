@@ -634,10 +634,12 @@ const BOTTLE_VIEWS = [
 ]
 
 function ProductForm({ initial, cats, onSaved, onCancel }) {
-  const [f, set, bind] = useForm({ ...initial, accordsText: (initial.accords ?? []).join(', '), discount_percent: initial.discount_percent ?? '' })
+  const [f, set, bind] = useForm({ ...initial, sizes: initial.sizes?.length ? initial.sizes : store.blankProduct(initial.type).sizes, accordsText: (initial.accords ?? []).join(', '), discount_percent: initial.discount_percent ?? '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const isPerfume = f.type === 'perfume'
+  // “Sin precio”: en la tienda sale “Consultar precio” y manda a WhatsApp.
+  const [noPrice, setNoPrice] = useState(() => Boolean(initial.id) && !(initial.sizes ?? []).some((x) => Number(x.price) > 0))
   const myCats = cats.filter((c) => c.type === f.type)
   const m = f.model3d
   const b = { ...BLANK_BOTTLE, ...f.bottle }
@@ -659,7 +661,6 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!f.sizes.some((s) => s.label.trim() && Number(s.price) > 0)) return setError('Agrega al menos un tamaño con su precio.')
     setBusy(true)
     setError('')
     try {
@@ -668,7 +669,8 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
         ...rest,
         name: f.name.trim(), note: f.note.trim(), tag: f.tag.trim(), keywords: f.keywords.trim(),
         accords: accordsText.split(',').map((t) => t.trim()).filter(Boolean),
-        sizes: f.sizes.filter((s) => s.label.trim() && Number(s.price) > 0).map((s) => ({ label: s.label.trim(), price: Number(s.price) })),
+        // El precio es opcional: sin precio la tienda muestra “Consultar precio”.
+        sizes: f.sizes.filter((s) => s.label.trim()).map((s) => ({ label: s.label.trim(), price: !noPrice && Number(s.price) > 0 ? Number(s.price) : '' })),
         specs: f.specs.filter(([k, v]) => k.trim() && v.trim()),
         discount_percent: Number(f.discount_percent) > 0 ? Math.min(90, Math.round(Number(f.discount_percent))) : '',
       })
@@ -708,10 +710,11 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
       )}
 
       <h3>Tamaños y precios</h3>
+      <label className="adm__check"><input type="checkbox" checked={noPrice} onChange={(e) => setNoPrice(e.target.checked)} /> Sin precio: en la tienda sale “Consultar precio” y lleva a WhatsApp</label>
       {f.sizes.map((s, i) => (
         <div className="adm__row adm__row--size" key={i}>
           <label>Tamaño<input placeholder="100 ML" value={s.label} onChange={(e) => setSize(i, { label: e.target.value })} /></label>
-          <label>Precio (pesos)<input type="number" min="0" step="1000" inputMode="numeric" value={s.price} onChange={(e) => setSize(i, { price: e.target.value })} /></label>
+          <label>Precio (pesos)<input type="number" min="0" step="1000" inputMode="numeric" disabled={noPrice} value={noPrice ? '' : s.price} onChange={(e) => setSize(i, { price: e.target.value })} /></label>
           {f.sizes.length > 1 && <button type="button" className="adm__btn" onClick={() => set({ sizes: f.sizes.filter((_, k) => k !== i) })}>Quitar</button>}
         </div>
       ))}
