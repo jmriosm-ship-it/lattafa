@@ -2,6 +2,11 @@ import { useSyncExternalStore } from 'react'
 import { PRODUCTS, MEGA_MENU, MEGA_FEATURED } from '../data/site'
 import { DETAILS } from '../data/details'
 import { loadRaw } from './adminStore'
+import { hasBackend, anonKey, proxify } from './supabase'
+
+// Si hay proxy de fotos (VITE_IMG_HOST), el mismo Worker entrega el catálogo con una copia de respaldo
+const proxyHost = import.meta.env.VITE_IMG_HOST?.replace(/\/$/, '')
+const COPIA = 'lf-catalogo-copia'
 
 // Catálogo que usa toda la tienda. Si en el panel (/admin) hay productos, se usan esos;
 // si no, los que están escritos en src/data/site.js y src/data/details.js.
@@ -98,13 +103,44 @@ const subscribe = (fn) => {
 }
 export const useCatalog = () => useSyncExternalStore(subscribe, getCatalog)
 
+// 1) Por el Worker de Cloudflare (con caché y copia de respaldo); si falla, 2) directo a Supabase
+async function fetchRaw() {
+  if (hasBackend && proxyHost) {
+    try {
+      const r = await fetch(`${proxyHost}/catalogo?k=${encodeURIComponent(anonKey)}`)
+      if (r.ok) return await r.json()
+    } catch {
+      /* sigue con Supabase directo */
+    }
+  }
+  return loadRaw()
+}
+
+const fromData = (raw) => {
+  const data = proxify(raw)
+  return { ...(data.products.some((p) => p.active !== false) ? fromRaw(data) : fromStatic()), portals: data.settings?.portals ?? {} }
+}
+
 // Lee lo que hay en el panel. Si no hay productos (o el navegador no deja leerlo), queda lo del código.
 export async function loadCatalog() {
   try {
-    const raw = await loadRaw()
-    current = { ...(raw.products.some((p) => p.active !== false) ? fromRaw(raw) : fromStatic()), portals: raw.settings?.portals ?? {} }
+    const raw = await fetchRaw()
+    current = fromData(raw)
+    if (hasBackend) {
+      try {
+        localStorage.setItem(COPIA, JSON.stringify(raw))
+      } catch {
+        /* sin espacio o sin permiso: no pasa nada */
+      }
+    }
   } catch {
-    current = fromStatic()
+    // Último recurso: la última copia buena que este navegador alcanzó a guardar
+    try {
+      const copia = hasBackend ? JSON.parse(localStorage.getItem(COPIA)) : null
+      current = copia?.products?.length ? fromData(copia) : fromStatic()
+    } catch {
+      current = fromStatic()
+    }
   }
   listeners.forEach((fn) => fn())
 }

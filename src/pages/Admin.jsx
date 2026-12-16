@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as store from '../lib/adminStore'
 import { loadCatalog } from '../lib/catalog'
+import { imgUrl } from '../lib/supabase'
 import Cropper from './Cropper'
 import ShapeCropper from './ShapeCropper'
 import './Admin.css'
@@ -384,7 +385,7 @@ function Panel() {
 
 function Thumb({ src }) {
   const [failed, setFailed] = useState(false)
-  return src && !failed ? <img key={src} src={src} alt="" onError={() => setFailed(true)} /> : <span className="adm__thumb-empty">{src ? 'No carga' : 'Sin foto'}</span>
+  return src && !failed ? <img key={src} src={imgUrl(src)} alt="" loading="lazy" onError={() => setFailed(true)} /> : <span className="adm__thumb-empty">{src ? 'No carga' : 'Sin foto'}</span>
 }
 
 // ---------- Portada: fotos de las dos tarjetas "Perfumes" y "Relojería" ----------
@@ -561,7 +562,7 @@ function PhotoSlot({ label, value, onChange, hint, shape = false, onOutline }) {
       <span className="adm__slot__label">{label}</span>
       {value ? (
         <div className="adm__slot__img">
-          <img src={value} alt="" />
+          <img src={imgUrl(value)} alt="" loading="lazy" />
           <div className="adm__slot__bar">
             <button type="button" onClick={() => setDraft(value)}>Recortar</button>
             <button type="button" onClick={() => onChange('')}>Quitar</button>
@@ -604,7 +605,7 @@ function PhotoList({ photos, onChange }) {
     <div className="adm__photos">
       {photos.map((src, i) => (
         <div className="adm__slot__img" key={i}>
-          <img src={src} alt="" />
+          <img src={imgUrl(src)} alt="" loading="lazy" />
           <div className="adm__slot__bar">
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Mover a la izquierda">◀</button>
             <button type="button" onClick={() => move(i, 1)} disabled={i === photos.length - 1} aria-label="Mover a la derecha">▶</button>
