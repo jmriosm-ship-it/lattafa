@@ -671,7 +671,7 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
         name: f.name.trim(), note: f.note.trim(), tag: f.tag.trim(), keywords: f.keywords.trim(),
         accords: accordsText.split(',').map((t) => t.trim()).filter(Boolean),
         // El precio es opcional: sin precio la tienda muestra “Consultar precio”.
-        sizes: f.sizes.filter((s) => s.label.trim()).map((s) => ({ label: s.label.trim(), price: !noPrice && Number(s.price) > 0 ? Number(s.price) : '' })),
+        sizes: (isPerfume ? f.sizes.filter((s) => s.label.trim()) : [{ label: 'Único', price: f.sizes[0]?.price }]).map((s) => ({ label: s.label.trim(), price: !noPrice && Number(s.price) > 0 ? Number(s.price) : '' })),
         specs: f.specs.filter(([k, v]) => k.trim() && v.trim()),
         discount_percent: Number(f.discount_percent) > 0 ? Math.min(90, Math.round(Number(f.discount_percent))) : '',
       })
@@ -710,16 +710,16 @@ function ProductForm({ initial, cats, onSaved, onCancel }) {
         </fieldset>
       )}
 
-      <h3>Tamaños y precios</h3>
+      <h3>{isPerfume ? 'Tamaños y precios' : 'Precio'}</h3>
       <label className="adm__check"><input type="checkbox" checked={noPrice} onChange={(e) => setNoPrice(e.target.checked)} /> Sin precio: en la tienda sale “Consultar precio” y lleva a WhatsApp</label>
-      {f.sizes.map((s, i) => (
+      {(isPerfume ? f.sizes : f.sizes.slice(0, 1)).map((s, i) => (
         <div className="adm__row adm__row--size" key={i}>
-          <label>Tamaño<input placeholder="100 ML" value={s.label} onChange={(e) => setSize(i, { label: e.target.value })} /></label>
+          {isPerfume && <label>Tamaño<input placeholder="100 ML" value={s.label} onChange={(e) => setSize(i, { label: e.target.value })} /></label>}
           <label>Precio (pesos)<input type="number" min="0" step="1000" inputMode="numeric" disabled={noPrice} value={noPrice ? '' : s.price} onChange={(e) => setSize(i, { price: e.target.value })} /></label>
           {f.sizes.length > 1 && <button type="button" className="adm__btn" onClick={() => set({ sizes: f.sizes.filter((_, k) => k !== i) })}>Quitar</button>}
         </div>
       ))}
-      <button type="button" className="adm__btn" onClick={() => set({ sizes: [...f.sizes, { label: '', price: '' }] })}>+ Otro tamaño</button>
+      {isPerfume && <button type="button" className="adm__btn" onClick={() => set({ sizes: [...f.sizes, { label: '', price: '' }] })}>+ Otro tamaño</button>}
 
       <h3>Descripción</h3>
       <div><label>Texto (un párrafo por línea)<textarea rows="4" {...bind('description')} /></label><PasteButton onText={(t) => set({ description: t })} /></div>
